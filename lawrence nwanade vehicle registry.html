@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Lawrence Nwanade Vehicle Registry</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#008751;--green2:#006B41;--green3:#004D2E;
+  --green-light:#E8F5EE;--green-glow:rgba(0,135,81,0.18);
+  --white:#fff;--cream:#F7FAF8;--gray:#EFF4F1;--gray2:#DDE8E2;
+  --text:#0A1A10;--text2:#2D4A35;--text3:#6B8F76;--text4:#A8C4B0;
+  --red:#DC2626;--red-bg:#FEF2F2;
+  --amber:#D97706;--amber-bg:#FFFBEB;
+  --blue:#1D4ED8;--blue-bg:#EFF6FF;
+  --gold:#F59E0B;
+  --border:rgba(0,135,81,0.1);--border2:rgba(0,135,81,0.22);--border3:rgba(0,135,81,0.38);
+  --radius:10px;--radius-lg:16px;--radius-xl:24px;
+  --shadow:0 1px 4px rgba(0,0,0,0.07),0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md:0 4px 20px rgba(0,135,81,0.1),0 1px 4px rgba(0,0,0,0.05);
+  --shadow-lg:0 8px 40px rgba(0,135,81,0.15),0 2px 8px rgba(0,0,0,0.07);
+}
+
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--cream);color:var(--text);min-height:100vh}
+
+/* ══ AUTH ══ */
+#auth-screen{display:none;min-height:100vh;background:linear-gradient(150deg,var(--green3) 0%,var(--green2) 45%,var(--green) 100%);align-items:center;justify-content:center;padding:1rem;position:relative;overflow:hidden}
+#auth-screen.visible{display:flex}
+#auth-screen::before{content:'';position:absolute;top:-80px;right:-80px;width:320px;height:320px;border-radius:50%;background:rgba(255,255,255,0.04);pointer-events:none}
+#auth-screen::after{content:'';position:absolute;bottom:-60px;left:-60px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,0.03);pointer-events:none}
+
+.auth-card{background:var(--white);border-radius:var(--radius-xl);padding:2.5rem;width:100%;max-width:430px;box-shadow:0 32px 80px rgba(0,0,0,0.25);animation:slideUp .45s cubic-bezier(.16,1,.3,1);position:relative;z-index:1}
+@keyframes slideUp{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:translateY(0)}}
+
+.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}
+.auth-flag{width:36px;height:24px;display:flex;overflow:hidden;border-radius:4px;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,0.15)}
+.auth-flag span{flex:1;display:block}
+.auth-flag span:nth-child(1){background:#008751}
+.auth-flag span:nth-child(2){background:#fff}
+.auth-flag span:nth-child(3){background:#008751}
+.auth-brand-info{}
+.auth-brand-name{font-size:15px;font-weight:800;color:var(--text);letter-spacing:-.02em;line-height:1.2}
+.auth-brand-name span{color:var(--green)}
+.auth-brand-sub{font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+
+.auth-tabs{display:flex;background:var(--gray);border-radius:10px;padding:4px;margin-bottom:1.75rem;gap:4px}
+.auth-tab{flex:1;padding:9px;border:none;background:none;border-radius:7px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;color:var(--text3);transition:all .15s}
+.auth-tab.active{background:var(--white);color:var(--green);box-shadow:var(--shadow)}
+
+.auth-view-title{font-size:22px;font-weight:800;letter-spacing:-.03em;margin-bottom:4px}
+.auth-view-sub{font-size:13px;color:var(--text3);margin-bottom:1.5rem}
+
+.auth-field{margin-bottom:1rem}
+.auth-field label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin-bottom:5px}
+.auth-field input{width:100%;padding:11px 14px;background:var(--cream);border:1.5px solid var(--gray2);border-radius:var(--radius);font-size:14px;color:var(--text);font-family:inherit;transition:border-color .15s,box-shadow .15s}
+.auth-field input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px var(--green-glow);background:var(--white)}
+
+.auth-btn{width:100%;padding:13px;background:var(--green);color:white;border:none;border-radius:var(--radius);font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;margin-top:.5rem;transition:all .15s;box-shadow:0 3px 12px rgba(0,135,81,0.4);display:flex;align-items:center;justify-content:center;gap:8px}
+.auth-btn:hover{background:var(--green2);box-shadow:0 5px 20px rgba(0,135,81,0.5)}
+.auth-btn:active{transform:scale(.98)}
+.auth-btn:disabled{opacity:.6;cursor:not-allowed}
+
+.auth-msg{border-radius:var(--radius);padding:10px 14px;font-size:13px;font-weight:600;margin-top:1rem;display:none}
+.auth-msg.show{display:block}
+.auth-msg.err{background:var(--red-bg);color:var(--red);border:1.5px solid rgba(220,38,38,.2)}
+.auth-msg.ok{background:var(--green-light);color:var(--green);border:1.5px solid var(--border2)}
+
+/* ══ APP ══ */
+#app-screen{display:none}
+#app-screen.visible{display:block}
+
+/* TOPNAV */
+.topnav{background:var(--white);border-bottom:1px solid var(--border);padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:62px;position:sticky;top:0;z-index:200;box-shadow:var(--shadow)}
+.nav-brand{display:flex;align-items:center;gap:10px}
+.nav-flag{width:26px;height:18px;display:flex;overflow:hidden;border-radius:3px;flex-shrink:0}
+.nav-flag span{flex:1;display:block}
+.nav-flag span:nth-child(1){background:#008751}
+.nav-flag span:nth-child(2){background:#fff}
+.nav-flag span:nth-child(3){background:#008751}
+.nav-brand-text{font-size:14px;font-weight:800;letter-spacing:-.02em;color:var(--text);line-height:1.2}
+.nav-brand-text span{color:var(--green)}
+.nav-brand-tiny{font-size:10px;color:var(--text3);font-weight:500;margin-top:1px}
+
+.nav-tabs{display:flex;gap:2px}
+.nav-tab{padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:none;color:var(--text3);border-radius:8px;transition:all .15s;font-family:inherit;display:flex;align-items:center;gap:5px}
+.nav-tab:hover{background:var(--green-light);color:var(--green)}
+.nav-tab.active{background:var(--green);color:white}
+.nav-tab .tab-label{display:inline}
+
+.nav-right{display:flex;align-items:center;gap:8px}
+.db-pill{font-size:10px;padding:4px 10px;border-radius:20px;background:var(--green-light);color:var(--green);font-weight:700;display:flex;align-items:center;gap:4px;border:1px solid var(--border2)}
+.db-pill .dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.db-pill.offline{background:var(--red-bg);color:var(--red);border-color:rgba(220,38,38,.2)}
+.db-pill.offline .dot{background:var(--red);animation:none}
+
+.user-pill{display:flex;align-items:center;gap:7px;padding:4px 12px 4px 4px;background:var(--green-light);border:1px solid var(--border2);border-radius:20px;font-size:12px;font-weight:700;color:var(--green)}
+.user-av{width:26px;height:26px;border-radius:50%;background:var(--green);color:white;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0}
+.btn-logout{background:none;border:1.5px solid var(--border3);color:var(--text2);padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s}
+.btn-logout:hover{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+
+/* MAIN */
+.main{max-width:980px;margin:0 auto;padding:2rem 1.5rem}
+.page{display:none;animation:fadeIn .25s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* HERO BANNER on register page */
+.register-hero{background:linear-gradient(135deg,var(--green3),var(--green));border-radius:var(--radius-lg);padding:1.75rem 2rem;margin-bottom:1.75rem;color:white;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.register-hero-text h2{font-size:22px;font-weight:800;letter-spacing:-.03em}
+.register-hero-text p{font-size:13px;opacity:.8;margin-top:5px}
+.register-hero-badge{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:var(--radius);padding:10px 16px;text-align:center;flex-shrink:0;white-space:nowrap}
+.register-hero-badge .badge-label{font-size:9px;opacity:.7;font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+.register-hero-badge .badge-val{font-size:18px;font-weight:800;margin-top:2px}
+
+/* PAGE HEADER */
+.page-header{margin-bottom:1.75rem}
+.page-header h2{font-size:24px;font-weight:800;letter-spacing:-.03em;color:var(--text)}
+.page-header p{font-size:13px;color:var(--text3);margin-top:4px}
+
+/* FORM CARDS */
+.form-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.5rem;margin-bottom:1.25rem;box-shadow:var(--shadow);transition:box-shadow .2s}
+.form-card:focus-within{box-shadow:var(--shadow-md)}
+.form-card-header{display:flex;align-items:center;gap:10px;margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.fci{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--green-light),#D0ECD8);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.fct{font-size:14px;font-weight:700;color:var(--text)}
+.fcs{font-size:11px;color:var(--text3);margin-top:1px}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid.three{grid-template-columns:1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text2)}
+.format-pill{display:inline-flex;align-items:center;font-size:9px;padding:2px 7px;border-radius:4px;background:var(--amber-bg);color:var(--amber);font-weight:700;margin-left:5px;border:1px solid rgba(217,119,6,.2);vertical-align:middle}
+.ng-tag{display:inline-flex;align-items:center;font-size:9px;padding:2px 6px;border-radius:4px;background:var(--green-light);color:var(--green);font-weight:700;margin-left:5px;border:1px solid var(--border2);vertical-align:middle}
+
+.input-wrap{position:relative}
+.status-icon{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none;display:none;font-weight:700}
+input[type=text],input[type=tel],select{width:100%;padding:10px 36px 10px 12px;background:var(--cream);border:1.5px solid var(--gray2);border-radius:var(--radius);font-size:14px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;transition:border-color .15s,box-shadow .15s,background .15s;-webkit-appearance:none}
+select{padding-right:12px;cursor:pointer}
+input:focus,select:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px var(--green-glow);background:var(--white)}
+input.valid{border-color:var(--green);background:var(--white)}
+input.invalid{border-color:var(--red);background:var(--white);box-shadow:0 0 0 3px rgba(220,38,38,.1)}
+.field-hint{font-size:11px;color:var(--text4);display:none;line-height:1.4}
+.field-hint.show{display:block}
+.field-error{font-size:11px;color:var(--red);display:none;font-weight:600;line-height:1.4}
+.field-error.show{display:block}
+
+/* EDIT BANNER */
+.edit-banner{background:linear-gradient(135deg,#EFF6FF,#DBEAFE);border:1.5px solid #93C5FD;border-radius:var(--radius-lg);padding:14px 18px;margin-bottom:1.5rem;display:none;align-items:center;justify-content:space-between;gap:12px}
+.edit-banner.show{display:flex}
+.eb-left{display:flex;align-items:center;gap:12px}
+.eb-icon{width:36px;height:36px;border-radius:10px;background:#DBEAFE;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.eb-text{font-size:13px;color:var(--blue);font-weight:700}
+.eb-sub{font-size:11px;color:#3B82F6;margin-top:2px}
+.btn-cancel-edit{background:white;border:1.5px solid #93C5FD;color:var(--blue);padding:7px 14px;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;font-weight:700;transition:all .15s;white-space:nowrap}
+.btn-cancel-edit:hover{background:#DBEAFE}
+
+/* IMAGE UPLOAD */
+.img-section{display:flex;flex-direction:column;gap:10px}
+.img-choice{display:flex;gap:12px;flex-wrap:wrap}
+.img-box{flex:1;min-width:130px;border:2px dashed var(--gray2);border-radius:var(--radius-lg);padding:1.75rem 1rem;text-align:center;cursor:pointer;background:var(--cream);position:relative;transition:all .2s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:160px}
+.img-box:hover{border-color:var(--green);background:var(--green-light)}
+.img-box-icon{font-size:28px;line-height:1}
+.img-box-label{font-size:13px;color:var(--text2);font-weight:700}
+.img-box-sub{font-size:11px;color:var(--text3)}
+.img-box input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:none;padding:0}
+
+.img-preview-box{border:2px solid var(--green);border-radius:var(--radius-lg);padding:1.25rem;background:#F0FBF5;display:none;flex-direction:column;align-items:center;gap:10px}
+.img-preview-box img{width:100px;height:120px;object-fit:cover;border-radius:10px;border:3px solid white;box-shadow:var(--shadow-md)}
+.img-preview-label{font-size:13px;color:var(--green);font-weight:700}
+.img-preview-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.img-preview-actions button{font-size:11px;padding:5px 14px;border-radius:20px;border:1px solid var(--border2);background:var(--green-light);color:var(--green);cursor:pointer;font-family:inherit;font-weight:600;transition:all .15s}
+.img-preview-actions button:hover{background:var(--green);color:white}
+
+/* Camera modal */
+#camera-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+#camera-modal.open{display:flex}
+#camera-video{max-width:90vw;max-height:60vh;border-radius:12px;border:3px solid var(--green)}
+.camera-btns{display:flex;gap:12px}
+.camera-btns button{padding:12px 28px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.cam-capture{background:var(--green);color:white}
+.cam-cancel{background:rgba(255,255,255,.15);color:white;border:1px solid rgba(255,255,255,.3)!important;border:none}
+
+/* VALIDATION */
+.validation-box{background:var(--red-bg);border:1.5px solid rgba(220,38,38,.25);border-radius:var(--radius-lg);padding:14px 18px;margin-top:1rem;display:none}
+.vb-title{font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px}
+.validation-box ul{list-style:none;padding:0}
+.validation-box ul li{font-size:12px;color:var(--red);padding:3px 0;display:flex;gap:8px;font-weight:500}
+.validation-box ul li::before{content:"✕";font-weight:800;flex-shrink:0}
+
+/* BUTTONS */
+.btn-primary{background:var(--green);color:white;border:none;padding:12px 28px;border-radius:var(--radius);font-size:14px;font-weight:700;cursor:pointer;margin-top:1rem;font-family:inherit;transition:all .15s;display:inline-flex;align-items:center;gap:8px;box-shadow:0 3px 12px rgba(0,135,81,0.35);letter-spacing:-.01em}
+.btn-primary:hover{background:var(--green2);box-shadow:0 5px 20px rgba(0,135,81,.45)}
+.btn-primary:active{transform:scale(.98)}
+.btn-primary:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+.btn-primary.update-mode{background:var(--blue);box-shadow:0 3px 12px rgba(29,78,216,.3)}
+.btn-primary.update-mode:hover{background:#1e40af}
+.btn-danger{background:none;border:1.5px solid rgba(220,38,38,.25);color:var(--red);padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;font-weight:600;transition:all .15s}
+.btn-danger:hover{background:var(--red-bg);border-color:var(--red)}
+.btn-edit{background:none;border:1.5px solid #93C5FD;color:var(--blue);padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;font-weight:700;transition:all .15s}
+.btn-edit:hover{background:var(--blue-bg)}
+.btn-pdf{background:none;border:1.5px solid var(--border2);color:var(--green);padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;font-weight:700;transition:all .15s}
+.btn-pdf:hover{background:var(--green-light);border-color:var(--green)}
+.spinner{width:16px;height:16px;border:2.5px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.alert{padding:12px 16px;border-radius:var(--radius);font-size:13px;margin-top:1rem;display:none;font-weight:600;border:1.5px solid}
+.alert.success{background:var(--green-light);color:var(--green);border-color:var(--border2)}
+.alert.error{background:var(--red-bg);color:var(--red);border-color:rgba(220,38,38,.25)}
+
+/* RECORDS */
+.records-toolbar{display:flex;gap:10px;margin-bottom:1.5rem;align-items:center}
+.search-wrap{flex:1;position:relative}
+.search-wrap::before{content:'🔍';position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none}
+.search-wrap input{width:100%;padding:11px 14px 11px 40px;background:var(--white);border:1.5px solid var(--gray2);border-radius:var(--radius);font-size:14px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;transition:all .15s}
+.search-wrap input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px var(--green-glow)}
+
+.record-card{background:var(--white);border:1.5px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:12px;box-shadow:var(--shadow);transition:all .2s;position:relative;overflow:hidden}
+.record-card:hover{border-color:var(--border3);box-shadow:var(--shadow-md);transform:translateY(-2px)}
+.record-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(to bottom,var(--green),var(--green2));border-radius:4px 0 0 4px}
+.rc-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.rc-left{display:flex;align-items:center;gap:14px}
+.rc-photo{width:60px;height:72px;object-fit:cover;border-radius:10px;border:2.5px solid var(--gray);flex-shrink:0;box-shadow:var(--shadow)}
+.rc-photo-ph{width:60px;height:72px;background:linear-gradient(135deg,var(--gray),var(--gray2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.rc-name{font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--text)}
+.rc-sub{font-size:12px;color:var(--text3);margin-top:3px;font-weight:500}
+.rc-right{display:flex;gap:7px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+.plate-badge{font-size:11px;padding:5px 12px;border-radius:6px;background:var(--green-light);color:var(--green);font-weight:800;border:1.5px solid var(--border2);letter-spacing:.08em}
+.rc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rc-field .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--text4);margin-bottom:2px;font-weight:700}
+.rc-field .val{font-size:13px;font-weight:600;color:var(--text)}
+.rc-address{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--text3);font-weight:500}
+
+/* ADMIN */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:2rem}
+.stat-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem 1.5rem;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:all .2s}
+.stat-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px)}
+.stat-card::after{content:'';position:absolute;bottom:-16px;right:-16px;width:70px;height:70px;border-radius:50%;opacity:.07}
+.stat-card:nth-child(1)::after{background:var(--green)}
+.stat-card:nth-child(2)::after{background:var(--gold)}
+.stat-card:nth-child(3)::after{background:var(--blue)}
+.stat-icon{font-size:22px;margin-bottom:10px;display:block}
+.stat-num{font-size:36px;font-weight:800;letter-spacing:-.04em;line-height:1;margin-bottom:4px}
+.stat-card:nth-child(1) .stat-num{color:var(--green)}
+.stat-card:nth-child(2) .stat-num{color:var(--gold)}
+.stat-card:nth-child(3) .stat-num{color:var(--blue)}
+.stat-label{font-size:11px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+
+.welcome-banner{background:linear-gradient(135deg,var(--green3),var(--green));border-radius:var(--radius-lg);padding:1.5rem 2rem;margin-bottom:1.75rem;color:white;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.wb-text h3{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.wb-text p{font-size:13px;opacity:.8;margin-top:4px}
+.wb-uid{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:var(--radius);padding:10px 16px;text-align:right;flex-shrink:0}
+.wb-uid .uid-lbl{font-size:9px;opacity:.7;font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+.wb-uid .uid-val{font-size:11px;font-weight:700;font-family:monospace;margin-top:3px;word-break:break-all}
+
+.admin-wrap{background:var(--white);border:1.5px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:12px 14px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);border-bottom:1.5px solid var(--border);font-weight:700;background:var(--cream)}
+td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle;font-weight:500}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--green-light)}
+.admin-img{width:34px;height:42px;object-fit:cover;border-radius:6px;border:1.5px solid var(--gray2)}
+
+.empty{text-align:center;padding:4rem 2rem;color:var(--text3)}
+.empty-icon{font-size:52px;margin-bottom:12px;display:block}
+.loading-r{text-align:center;padding:3rem;color:var(--text3);font-size:14px;font-weight:500}
+
+/* FOOTER */
+.app-footer{text-align:center;padding:2rem 1rem 3rem;color:var(--text3);font-size:12px;font-weight:500;border-top:1px solid var(--border);margin-top:2rem}
+.app-footer strong{color:var(--green);font-weight:700}
+
+@media(max-width:680px){
+  .topnav{padding:0 1rem}
+  .nav-tab .tab-label{display:none}
+  .main{padding:1.25rem 1rem}
+  .form-grid,.form-grid.three{grid-template-columns:1fr}
+  .stats-row{grid-template-columns:1fr}
+  .rc-grid{grid-template-columns:1fr 1fr}
+  .rc-right{flex-direction:column;align-items:flex-end;gap:5px}
+  .records-toolbar{flex-direction:column}
+  .register-hero{flex-direction:column}
+  .auth-card{padding:1.75rem}
+  .welcome-banner{flex-direction:column}
+  .wb-uid{text-align:left}
+}
+</style>
+</head>
+<body>
+
+<!-- ════ AUTH SCREEN ════ -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="auth-flag"><span></span><span></span><span></span></div>
+      <div class="auth-brand-info">
+        <div class="auth-brand-name">Lawrence Nwanade <span>Vehicle Registry</span></div>
+        <div class="auth-brand-sub">Official Driver & Vehicle Registration System</div>
+      </div>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login-btn" onclick="setAuthMode('login')">Sign In</button>
+      <button class="auth-tab" id="tab-signup-btn" onclick="setAuthMode('signup')">Create Account</button>
+    </div>
+    <div id="auth-login-view">
+      <div class="auth-view-title">Welcome back 👋</div>
+      <div class="auth-view-sub">Sign in to access your registry dashboard</div>
+      <div class="auth-field"><label>Username</label><input type="text" id="login-username" placeholder="Enter your username" autocomplete="off"/></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="login-password" placeholder="Enter your password" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+      <button class="auth-btn" onclick="doLogin()"><span class="spinner" id="login-spinner"></span><span id="login-label">Sign In →</span></button>
+    </div>
+    <div id="auth-signup-view" style="display:none">
+      <div class="auth-view-title">Create account ✨</div>
+      <div class="auth-view-sub">Register to start using the registry system</div>
+      <div class="auth-field"><label>Full name</label><input type="text" id="signup-fullname" placeholder="e.g. Emeka Okafor" autocomplete="off"/></div>
+      <div class="auth-field"><label>Username</label><input type="text" id="signup-username" placeholder="Choose a username" autocomplete="off"/></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="signup-password" placeholder="Min. 6 characters"/></div>
+      <div class="auth-field"><label>Confirm password</label><input type="password" id="signup-confirm" placeholder="Repeat password" onkeydown="if(event.key==='Enter')doSignup()"/></div>
+      <button class="auth-btn" onclick="doSignup()"><span class="spinner" id="signup-spinner"></span><span id="signup-label">Create Account →</span></button>
+    </div>
+    <div class="auth-msg err" id="auth-err"></div>
+    <div class="auth-msg ok" id="auth-ok"></div>
+  </div>
+</div>
+
+<!-- ════ APP SCREEN ════ -->
+<div id="app-screen">
+  <nav class="topnav">
+    <div class="nav-brand">
+      <div class="nav-flag"><span></span><span></span><span></span></div>
+      <div>
+        <div class="nav-brand-text">Lawrence Nwanade <span>Registry</span></div>
+        <div class="nav-brand-tiny">Vehicle & Driver Registration</div>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('register')"><span>➕</span><span class="tab-label">Register</span></button>
+      <button class="nav-tab" onclick="switchTab('records')"><span>📋</span><span class="tab-label">My Records</span></button>
+      <button class="nav-tab" onclick="switchTab('admin')"><span>🛡</span><span class="tab-label">Admin</span></button>
+    </div>
+    <div class="nav-right">
+      <div class="db-pill" id="db-badge"><span class="dot"></span><span id="db-status">Connecting...</span></div>
+      <div class="user-pill"><div class="user-av" id="nav-av">U</div><span id="nav-uname">User</span></div>
+      <button class="btn-logout" onclick="doLogout()">⏻ Logout</button>
+    </div>
+  </nav>
+
+  <div class="main">
+
+    <!-- ── REGISTER PAGE ── -->
+    <div class="page active" id="tab-register">
+
+      <div class="register-hero">
+        <div class="register-hero-text">
+          <h2>Register Driver & Vehicle</h2>
+          <p>All fields marked * are required · Nigerian formats enforced</p>
+        </div>
+        <div class="register-hero-badge">
+          <div class="badge-label">Records Today</div>
+          <div class="badge-val" id="hero-count">—</div>
+        </div>
+      </div>
+
+      <div class="edit-banner" id="edit-banner">
+        <div class="eb-left">
+          <div class="eb-icon">✏️</div>
+          <div><div class="eb-text">Editing existing record</div><div class="eb-sub" id="eb-sub">Make changes then click Update Record</div></div>
+        </div>
+        <button class="btn-cancel-edit" onclick="cancelEdit()">✕ Cancel</button>
+      </div>
+
+      <!-- Personal Info -->
+      <div class="form-card">
+        <div class="form-card-header">
+          <div class="fci">👤</div>
+          <div><div class="fct">Personal Information</div><div class="fcs">Driver's identity details</div></div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Full name *</label>
+            <div class="input-wrap">
+              <input type="text" id="f-name" placeholder="e.g. Chukwuemeka Okafor" oninput="vName(this)" autocomplete="off"/>
+              <span class="status-icon" id="icon-name"></span>
+            </div>
+            <span class="field-error" id="err-name"></span>
+            <span class="field-hint show">Letters, spaces and hyphens only</span>
+          </div>
+          <div class="field">
+            <label>State *</label>
+            <select id="f-state">
+              <option value="">Select state</option>
+              <option>Abia</option><option>Adamawa</option><option>Akwa Ibom</option><option>Anambra</option><option>Bauchi</option><option>Bayelsa</option><option>Benue</option><option>Borno</option><option>Cross River</option><option>Delta</option><option>Ebonyi</option><option>Edo</option><option>Ekiti</option><option>Enugu</option><option>FCT Abuja</option><option>Gombe</option><option>Imo</option><option>Jigawa</option><option>Kaduna</option><option>Kano</option><option>Katsina</option><option>Kebbi</option><option>Kogi</option><option>Kwara</option><option>Lagos</option><option>Nasarawa</option><option>Niger</option><option>Ogun</option><option>Ondo</option><option>Osun</option><option>Oyo</option><option>Plateau</option><option>Rivers</option><option>Sokoto</option><option>Taraba</option><option>Yobe</option><option>Zamfara</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Unit</label>
+            <input type="text" id="f-unit" placeholder="e.g. Traffic Unit B"/>
+          </div>
+          <div class="field">
+            <label>Phone * <span class="format-pill">070/080/090</span></label>
+            <div class="input-wrap">
+              <input type="tel" id="f-phone" placeholder="e.g. 08012345678" oninput="vPhone(this)" maxlength="11" autocomplete="off"/>
+              <span class="status-icon" id="icon-phone"></span>
+            </div>
+            <span class="field-error" id="err-phone"></span>
+            <span class="field-hint show">11 digits — 070, 080, 081, 090, 091</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vehicle Info -->
+      <div class="form-card">
+        <div class="form-card-header">
+          <div class="fci">🚗</div>
+          <div><div class="fct">Vehicle Information</div><div class="fcs">Nigerian vehicle registration details</div></div>
+        </div>
+        <div class="form-grid three">
+          <div class="field">
+            <label>Vehicle number * <span class="ng-tag">🇳🇬 NG</span></label>
+            <div class="input-wrap">
+              <input type="text" id="f-vehiclenum" placeholder="e.g. ABC-123XY" oninput="vVnum(this)" maxlength="10" autocomplete="off"/>
+              <span class="status-icon" id="icon-vehiclenum"></span>
+            </div>
+            <span class="field-error" id="err-vehiclenum"></span>
+            <span class="field-hint show">3 letters – 3 digits – 2 letters</span>
+          </div>
+          <div class="field">
+            <label>Plate number * <span class="ng-tag">🇳🇬 FRSC</span></label>
+            <div class="input-wrap">
+              <input type="text" id="f-plate" placeholder="e.g. LND-423EE" oninput="vPlate(this)" maxlength="10" autocomplete="off"/>
+              <span class="status-icon" id="icon-plate"></span>
+            </div>
+            <span class="field-error" id="err-plate"></span>
+            <span class="field-hint show">Format: ABC-123DE (FRSC standard)</span>
+          </div>
+          <div class="field">
+            <label>Vehicle type *</label>
+            <select id="f-vtype">
+              <option value="">Select type</option>
+              <option>Car</option><option>Bus</option><option>Truck</option><option>Motorcycle</option><option>Tricycle (Keke)</option><option>Van</option><option>SUV</option><option>Tanker</option><option>Trailer</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Company Info -->
+      <div class="form-card">
+        <div class="form-card-header">
+          <div class="fci">🏢</div>
+          <div><div class="fct">Company Information</div><div class="fcs">CAC registered company details</div></div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Company name</label>
+            <input type="text" id="f-company" placeholder="e.g. Lagos Transport Co. Ltd"/>
+          </div>
+          <div class="field">
+            <label>CAC Reg. number <span class="ng-tag">🇳🇬 CAC</span></label>
+            <div class="input-wrap">
+              <input type="text" id="f-regno" placeholder="e.g. RC-1234567" oninput="vRegno(this)" maxlength="12" autocomplete="off"/>
+              <span class="status-icon" id="icon-regno"></span>
+            </div>
+            <span class="field-error" id="err-regno"></span>
+            <span class="field-hint show">RC-1234567 (RC + dash + 6–7 digits)</span>
+          </div>
+          <div class="field full">
+            <label>Company address</label>
+            <input type="text" id="f-address" placeholder="e.g. 12 Broad Street, Lagos Island, Lagos State"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Image -->
+      <div class="form-card">
+        <div class="form-card-header">
+          <div class="fci">📷</div>
+          <div><div class="fct">Driver Image *</div><div class="fcs">Upload or take a clear photo of the driver</div></div>
+        </div>
+        <div class="img-section">
+          <!-- Preview (shown after image selected) -->
+          <div class="img-preview-box" id="img-preview-box">
+            <img id="img-preview" src="" alt="Preview"/>
+            <div class="img-preview-label">✓ Image ready to save</div>
+            <div class="img-preview-actions">
+              <button onclick="retriggerUpload()">📁 Change file</button>
+              <button onclick="retriggerCamera()">📷 Retake photo</button>
+            </div>
+          </div>
+          <!-- Choice (shown before image selected) -->
+          <div class="img-choice" id="img-choice">
+            <div class="img-box" id="img-upload-box">
+              <div class="img-box-icon">📁</div>
+              <div class="img-box-label">Upload Image</div>
+              <div class="img-box-sub">Choose from gallery</div>
+              <input type="file" accept="image/*" id="f-image" onchange="handleImage(this)"/>
+            </div>
+            <div class="img-box" onclick="openCamera()">
+              <div class="img-box-icon">📷</div>
+              <div class="img-box-label">Take Photo</div>
+              <div class="img-box-sub">Use your camera</div>
+            </div>
+          </div>
+          <input type="file" accept="image/*" capture="environment" id="f-camera" onchange="handleImage(this)" style="display:none"/>
+          <span class="field-error" id="err-image"></span>
+        </div>
+      </div>
+
+      <!-- Camera modal -->
+      <div id="camera-modal">
+        <video id="camera-video" autoplay playsinline></video>
+        <div class="camera-btns">
+          <button class="cam-capture" onclick="capturePhoto()">📸 Capture</button>
+          <button class="cam-cancel" onclick="closeCamera()">✕ Cancel</button>
+        </div>
+        <canvas id="camera-canvas" style="display:none"></canvas>
+      </div>
+
+      <div class="validation-box" id="validation-box">
+        <div class="vb-title">⚠️ Fix these errors before saving:</div>
+        <ul id="validation-list"></ul>
+      </div>
+
+      <button class="btn-primary" id="save-btn" onclick="saveRecord()">
+        <span class="spinner" id="save-spinner"></span>
+        <span id="save-label">Save Record</span>
+      </button>
+      <div class="alert success" id="success-msg"></div>
+      <div class="alert error" id="error-msg"></div>
+    </div>
+
+    <!-- ── RECORDS PAGE ── -->
+    <div class="page" id="tab-records">
+      <div class="page-header">
+        <h2>My Records</h2>
+        <p>Records registered under your account</p>
+      </div>
+      <div class="records-toolbar">
+        <div class="search-wrap">
+          <input type="text" id="search-input" placeholder="Search by name, plate, state, company..." oninput="filterCards()"/>
+        </div>
+        <button class="btn-primary" style="margin-top:0;padding:10px 18px;font-size:13px" onclick="loadRecords()">↻ Refresh</button>
+      </div>
+      <div id="records-list"><div class="loading-r">Loading your records...</div></div>
+    </div>
+
+    <!-- ── ADMIN PAGE ── -->
+    <div class="page" id="tab-admin">
+      <div class="page-header">
+        <h2>Admin Overview</h2>
+        <p>Your account statistics and complete records table</p>
+      </div>
+      <div class="welcome-banner">
+        <div class="wb-text">
+          <h3 id="wb-name">Welcome!</h3>
+          <p id="wb-sub">Your personal registry dashboard</p>
+        </div>
+        <div class="wb-uid">
+          <div class="uid-lbl">Your Unique ID</div>
+          <div class="uid-val" id="wb-uid">—</div>
+        </div>
+      </div>
+      <div class="stats-row" id="admin-stats">
+        <div class="stat-card"><span class="stat-icon">📁</span><div class="stat-num" id="stat-total">—</div><div class="stat-label">My Records</div></div>
+        <div class="stat-card"><span class="stat-icon">🗺</span><div class="stat-num" id="stat-states">—</div><div class="stat-label">States Covered</div></div>
+        <div class="stat-card"><span class="stat-icon">🏢</span><div class="stat-num" id="stat-companies">—</div><div class="stat-label">Companies</div></div>
+      </div>
+      <div class="admin-wrap" style="overflow-x:auto">
+        <table id="admin-table"><tr><td style="padding:2rem;text-align:center;color:var(--text3)">Loading...</td></tr></table>
+      </div>
+    </div>
+
+    <div class="app-footer">
+      <strong>Lawrence Nwanade Vehicle Registry</strong> · Federal Republic of Nigeria · Official Registration System
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ════ SUPABASE SETUP ════
+const SUPABASE_URL = 'https://lovqpszsqgufqcslijzs.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_H0b_papbksWWN3WfMPoIhQ_ejusgz04';
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ════ STATE ════
+let allRecords = [];
+let imageBase64 = null;
+let editingId = null;
+let originalImage = null;
+let currentUser = null;
+
+// ════ AUTH HELPERS ════
+function generateUID(){
+  if(typeof crypto!=='undefined'&&crypto.randomUUID) return 'usr_'+crypto.randomUUID().replace(/-/g,'').slice(0,14);
+  return 'usr_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+}
+function getUsers(){return JSON.parse(localStorage.getItem('lnvr_users')||'[]');}
+function saveUsers(u){localStorage.setItem('lnvr_users',JSON.stringify(u));}
+function saveSession(u){sessionStorage.setItem('lnvr_session',JSON.stringify(u));}
+function getSession(){const s=sessionStorage.getItem('lnvr_session');return s?JSON.parse(s):null;}
+function clearSession(){sessionStorage.removeItem('lnvr_session');}
+
+function setAuthMode(mode){
+  document.getElementById('auth-login-view').style.display=mode==='login'?'block':'none';
+  document.getElementById('auth-signup-view').style.display=mode==='signup'?'block':'none';
+  document.getElementById('tab-login-btn').classList.toggle('active',mode==='login');
+  document.getElementById('tab-signup-btn').classList.toggle('active',mode==='signup');
+  document.getElementById('auth-err').classList.remove('show');
+  document.getElementById('auth-ok').classList.remove('show');
+}
+function showAuthErr(m){const e=document.getElementById('auth-err');e.textContent=m;e.classList.add('show');document.getElementById('auth-ok').classList.remove('show');}
+function showAuthOk(m){const e=document.getElementById('auth-ok');e.textContent=m;e.classList.add('show');document.getElementById('auth-err').classList.remove('show');}
+
+function doSignup(){
+  const fn=document.getElementById('signup-fullname').value.trim();
+  const un=document.getElementById('signup-username').value.trim().toLowerCase();
+  const pw=document.getElementById('signup-password').value;
+  const cf=document.getElementById('signup-confirm').value;
+  if(!fn||!un||!pw||!cf){showAuthErr('All fields are required.');return;}
+  if(un.length<3){showAuthErr('Username must be at least 3 characters.');return;}
+  if(pw.length<6){showAuthErr('Password must be at least 6 characters.');return;}
+  if(pw!==cf){showAuthErr('Passwords do not match.');return;}
+  const users=getUsers();
+  if(users.find(u=>u.username===un)){showAuthErr('Username "'+un+'" already taken.');return;}
+  const newUser={uid:generateUID(),username:un,password:pw,fullname:fn,createdAt:new Date().toISOString()};
+  users.push(newUser);saveUsers(users);
+  showAuthOk('Account created! You can now sign in.');
+  setTimeout(()=>setAuthMode('login'),1500);
+}
+
+function doLogin(){
+  const un=document.getElementById('login-username').value.trim().toLowerCase();
+  const pw=document.getElementById('login-password').value;
+  if(!un||!pw){showAuthErr('Please enter your username and password.');return;}
+  const user=getUsers().find(u=>u.username===un&&u.password===pw);
+  if(!user){showAuthErr('Incorrect username or password.');return;}
+  saveSession(user);enterApp(user);
+}
+
+function doLogout(){
+  if(!confirm('Sign out of the registry?'))return;
+  clearSession();currentUser=null;allRecords=[];
+  document.getElementById('auth-screen').classList.add('visible');
+  document.getElementById('app-screen').classList.remove('visible');
+}
+
+function enterApp(user){
+  currentUser=user;
+  document.getElementById('auth-screen').classList.remove('visible');
+  document.getElementById('app-screen').classList.add('visible');
+  document.getElementById('nav-av').textContent=user.username[0].toUpperCase();
+  document.getElementById('nav-uname').textContent=user.username;
+  checkConnection();
+  loadHeroCount();
+}
+
+function init(){
+  const s=getSession();
+  if(s) enterApp(s);
+  else document.getElementById('auth-screen').classList.add('visible');
+}
+
+// ════ DATABASE ════
+async function checkConnection(){
+  try{
+    const {error}=await db.from('vehicles').select('id').limit(1);
+    if(error)throw error;
+    document.getElementById('db-badge').className='db-pill';
+    document.getElementById('db-status').textContent='Live';
+  }catch{
+    document.getElementById('db-badge').className='db-pill offline';
+    document.getElementById('db-status').textContent='Offline';
+  }
+}
+
+async function loadHeroCount(){
+  try{
+    const today=new Date();today.setHours(0,0,0,0);
+    const {data}=await db.from('vehicles').select('id').eq('user_id',currentUser.uid).gte('created_at',today.toISOString());
+    document.getElementById('hero-count').textContent=(data||[]).length;
+  }catch{document.getElementById('hero-count').textContent='—';}
+}
+
+// ════ IMAGE ════
+function handleImage(inp){
+  const file=inp.files[0];if(!file)return;
+  if(file.size>10*1024*1024){showFErr('err-image','Too large — please use under 10MB.');inp.value='';return;}
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const raw=new Image();
+    raw.onload=()=>{
+      const canvas=document.createElement('canvas');
+      let w=raw.width,h=raw.height;
+      const ratio=Math.min(400/w,500/h);
+      if(ratio<1){w=Math.round(w*ratio);h=Math.round(h*ratio);}
+      canvas.width=w;canvas.height=h;
+      canvas.getContext('2d').drawImage(raw,0,0,w,h);
+      imageBase64=canvas.toDataURL('image/jpeg',0.78);
+      showImgPreview(imageBase64);
+      document.getElementById('err-image').classList.remove('show');
+    };
+    raw.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function showImgPreview(src){
+  document.getElementById('img-preview').src=src;
+  document.getElementById('img-choice').style.display='none';
+  document.getElementById('img-preview-box').style.display='flex';
+}
+
+function retriggerUpload(){document.getElementById('f-image').value='';document.getElementById('f-image').click();}
+function retriggerCamera(){
+  if(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){
+    document.getElementById('f-camera').value='';document.getElementById('f-camera').click();
+  }else{openCamera();}
+}
+
+let cameraStream=null;
+function openCamera(){
+  if(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){
+    document.getElementById('f-camera').value='';document.getElementById('f-camera').click();return;
+  }
+  document.getElementById('camera-modal').classList.add('open');
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false})
+    .then(s=>{cameraStream=s;document.getElementById('camera-video').srcObject=s;})
+    .catch(()=>{closeCamera();showFErr('err-image','Camera not available. Please upload an image instead.');});
+}
+function capturePhoto(){
+  const video=document.getElementById('camera-video');
+  const canvas=document.getElementById('camera-canvas');
+  canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+  canvas.getContext('2d').drawImage(video,0,0);
+  const out=document.createElement('canvas');
+  let w=canvas.width,h=canvas.height;
+  const ratio=Math.min(400/w,500/h);
+  if(ratio<1){w=Math.round(w*ratio);h=Math.round(h*ratio);}
+  out.width=w;out.height=h;
+  out.getContext('2d').drawImage(canvas,0,0,w,h);
+  imageBase64=out.toDataURL('image/jpeg',0.78);
+  showImgPreview(imageBase64);closeCamera();
+}
+function closeCamera(){
+  if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;}
+  document.getElementById('camera-modal').classList.remove('open');
+}
+
+function showFErr(id,msg){const el=document.getElementById(id);el.textContent='✕ '+msg;el.classList.add('show');}
+
+// ════ VALIDATION ════
+const RULES={
+  name:      {re:/^[a-zA-Z\s'\-]{3,}$/,         msg:'Letters only, no numbers or symbols (min 3 chars)'},
+  phone:     {re:/^(070|080|081|090|091)\d{8}$/, msg:'11-digit Nigerian number — 070,080,081,090,091'},
+  plate:     {re:/^[A-Z]{2,3}-\d{3}[A-Z]{2}$/i, msg:'Nigerian FRSC format: ABC-123DE e.g. LND-423EE'},
+  vehiclenum:{re:/^[A-Z]{2,3}-\d{3}[A-Z]{2}$/i, msg:'Format: ABC-123XY (3 letters, dash, 3 digits, 2 letters)'},
+  regno:     {re:/^RC-\d{6,7}$/i,                msg:'CAC format: RC-1234567 (RC + dash + 6–7 digits)'},
+};
+
+function setFS(input,valid,eid,emsg,iid){
+  const err=document.getElementById(eid),icon=iid?document.getElementById(iid):null;
+  if(!input.value.trim()){
+    input.classList.remove('valid','invalid');
+    if(err){err.textContent='';err.classList.remove('show');}
+    if(icon){icon.textContent='';icon.style.display='none';}
+    return;
+  }
+  input.classList.toggle('valid',valid);input.classList.toggle('invalid',!valid);
+  if(icon){icon.textContent=valid?'✓':'✕';icon.style.display='block';icon.style.color=valid?'var(--green)':'var(--red)';}
+  if(err){err.textContent=valid?'':'✕ '+emsg;valid?err.classList.remove('show'):err.classList.add('show');}
+}
+function vName(el){setFS(el,RULES.name.re.test(el.value.trim()),'err-name',RULES.name.msg,'icon-name');}
+function vPhone(el){el.value=el.value.replace(/\D/g,'');setFS(el,RULES.phone.re.test(el.value.trim()),'err-phone',RULES.phone.msg,'icon-phone');}
+function vPlate(el){el.value=el.value.toUpperCase().replace(/[^A-Z0-9\-]/g,'');setFS(el,RULES.plate.re.test(el.value.trim()),'err-plate',RULES.plate.msg,'icon-plate');}
+function vVnum(el){el.value=el.value.toUpperCase().replace(/[^A-Z0-9\-]/g,'');setFS(el,RULES.vehiclenum.re.test(el.value.trim()),'err-vehiclenum',RULES.vehiclenum.msg,'icon-vehiclenum');}
+function vRegno(el){
+  el.value=el.value.toUpperCase().replace(/[^A-Z0-9\-]/g,'');
+  if(!el.value.trim()){setFS(el,true,'err-regno','','icon-regno');return;}
+  setFS(el,RULES.regno.re.test(el.value.trim()),'err-regno',RULES.regno.msg,'icon-regno');
+}
+
+function validateAll(){
+  const errors=[];
+  const name=g('f-name'),phone=g('f-phone'),plate=g('f-plate'),vnum=g('f-vehiclenum'),regno=g('f-regno');
+  const state=document.getElementById('f-state').value,vtype=document.getElementById('f-vtype').value;
+  if(!name) errors.push('Full name is required');
+  else if(!RULES.name.re.test(name)) errors.push('Full name: '+RULES.name.msg);
+  if(!phone) errors.push('Phone number is required');
+  else if(!RULES.phone.re.test(phone)) errors.push('Phone: '+RULES.phone.msg);
+  if(!state) errors.push('State is required');
+  if(!vnum) errors.push('Vehicle number is required');
+  else if(!RULES.vehiclenum.re.test(vnum)) errors.push('Vehicle number: '+RULES.vehiclenum.msg);
+  if(!plate) errors.push('Plate number is required');
+  else if(!RULES.plate.re.test(plate)) errors.push('Plate: '+RULES.plate.msg);
+  if(!vtype) errors.push('Vehicle type is required');
+  if(regno&&!RULES.regno.re.test(regno)) errors.push('CAC Reg: '+RULES.regno.msg);
+  // Image: required only for new records (not when editing an existing one that has a photo)
+  const hasImage=imageBase64||(editingId&&originalImage);
+  if(!hasImage) errors.push('Driver image is required');
+  return errors;
+}
+
+// ════ HELPERS ════
+function g(id){return document.getElementById(id).value.trim();}
+function showAlert(type,msg){
+  ['success-msg','error-msg'].forEach(id=>document.getElementById(id).style.display='none');
+  const el=document.getElementById(type==='success'?'success-msg':'error-msg');
+  el.textContent=msg;el.style.display='block';
+  if(type==='success')setTimeout(()=>el.style.display='none',5000);
+}
+function setLoading(on){
+  document.getElementById('save-btn').disabled=on;
+  document.getElementById('save-spinner').style.display=on?'block':'none';
+  document.getElementById('save-label').textContent=on?(editingId?'Updating...':'Saving...'):(editingId?'Update Record':'Save Record');
+}
+function fmtDate(d){return new Date(d).toLocaleDateString('en-NG',{day:'2-digit',month:'short',year:'numeric'});}
+
+// ════ NAVIGATION ════
+function switchTab(t){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach((el,i)=>el.classList.toggle('active',['register','records','admin'][i]===t));
+  document.getElementById('tab-'+t).classList.add('active');
+  if(t==='records')loadRecords();
+  if(t==='admin')loadAdmin();
+}
+
+// ════ EDIT MODE ════
+function enterEditMode(record){
+  editingId=record.id;originalImage=record.passport_url;
+  switchTab('register');
+  document.getElementById('save-btn').classList.add('update-mode');
+  document.getElementById('save-label').textContent='Update Record';
+  document.getElementById('edit-banner').classList.add('show');
+  document.getElementById('eb-sub').textContent='Editing: '+record.name+' — '+record.plate_number;
+  document.getElementById('f-name').value=record.name||'';
+  document.getElementById('f-state').value=record.state||'';
+  document.getElementById('f-unit').value=record.unit||'';
+  document.getElementById('f-phone').value=record.phone||'';
+  document.getElementById('f-vehiclenum').value=record.vehicle_number||'';
+  document.getElementById('f-plate').value=record.plate_number||'';
+  document.getElementById('f-vtype').value=record.vehicle_type||'';
+  document.getElementById('f-company').value=record.company_name||'';
+  document.getElementById('f-regno').value=record.company_reg_number||'';
+  document.getElementById('f-address').value=record.company_address||'';
+  vName(document.getElementById('f-name'));
+  vPhone(document.getElementById('f-phone'));
+  vPlate(document.getElementById('f-plate'));
+  vVnum(document.getElementById('f-vehiclenum'));
+  if(record.company_reg_number)vRegno(document.getElementById('f-regno'));
+  if(record.passport_url){imageBase64=null;showImgPreview(record.passport_url);}
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function cancelEdit(){editingId=null;originalImage=null;resetForm();}
+
+// ════ DUPLICATE CHECK ════
+async function isDuplicate(field,value){
+  const {data}=await db.from('vehicles').select('id').eq(field,value).limit(1);
+  if(!data||data.length===0)return false;
+  if(editingId&&data[0].id===editingId)return false;
+  return true;
+}
+
+// ════ SAVE / UPDATE — FIXED ════
+async function saveRecord(){
+  const errors=validateAll();
+  const vbox=document.getElementById('validation-box');
+  if(errors.length>0){
+    document.getElementById('validation-list').innerHTML=errors.map(e=>`<li>${e}</li>`).join('');
+    vbox.style.display='block';
+    vbox.scrollIntoView({behavior:'smooth',block:'nearest'});
+    if(errors.some(e=>e.toLowerCase().includes('image'))){
+      document.getElementById('img-upload-box').style.borderColor='var(--red)';
+      showFErr('err-image','Driver image is required');
+    }
+    return;
+  }
+  vbox.style.display='none';
+  setLoading(true);
+
+  // Duplicate checks
+  if(await isDuplicate('plate_number',g('f-plate'))){
+    showAlert('error','✕ This plate number is already registered.');setLoading(false);return;
+  }
+  if(await isDuplicate('vehicle_number',g('f-vehiclenum'))){
+    showAlert('error','✕ This vehicle number is already registered.');setLoading(false);return;
+  }
+
+  // Use new image if uploaded, else keep old one when editing
+  const finalImage=imageBase64||(editingId?originalImage:null);
+
+  // Build payload — only columns that exist in the database
+  const payload={
+    name:g('f-name'),
+    state:g('f-state'),
+    unit:g('f-unit'),
+    phone:g('f-phone'),
+    vehicle_number:g('f-vehiclenum'),
+    plate_number:g('f-plate'),
+    vehicle_type:document.getElementById('f-vtype').value,
+    company_name:g('f-company'),
+    company_reg_number:g('f-regno'),
+    company_address:g('f-address'),
+    passport_url:finalImage,
+    user_id:currentUser.uid,
+  };
+
+  let dbError=null;
+  if(editingId){
+    const {error}=await db.from('vehicles').update(payload).eq('id',editingId);
+    dbError=error;
+    if(!error)showAlert('success','✓ Record updated successfully!');
+  }else{
+    const {error}=await db.from('vehicles').insert([payload]);
+    dbError=error;
+    if(!error){showAlert('success','✓ Record saved successfully!');loadHeroCount();}
+  }
+
+  if(dbError){
+    // Show the exact error so we can debug it
+    showAlert('error','✕ Error: '+dbError.message);
+    setLoading(false);return;
+  }
+
+  setLoading(false);
+  editingId=null;originalImage=null;
+  resetForm();
+}
+
+function resetForm(){
+  ['f-name','f-state','f-unit','f-phone','f-vehiclenum','f-plate','f-vtype','f-company','f-regno','f-address'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.querySelectorAll('input.valid,input.invalid').forEach(el=>el.classList.remove('valid','invalid'));
+  document.querySelectorAll('.status-icon').forEach(el=>{el.textContent='';el.style.display='none';});
+  document.querySelectorAll('.field-error').forEach(el=>{el.textContent='';el.classList.remove('show');});
+  imageBase64=null;
+  document.getElementById('img-preview').src='';
+  document.getElementById('img-choice').style.display='flex';
+  document.getElementById('img-preview-box').style.display='none';
+  document.getElementById('img-upload-box').style.borderColor='';
+  document.getElementById('f-image').value='';
+  document.getElementById('f-camera').value='';
+  document.getElementById('save-btn').classList.remove('update-mode');
+  document.getElementById('save-label').textContent='Save Record';
+  document.getElementById('edit-banner').classList.remove('show');
+  document.getElementById('validation-box').style.display='none';
+}
+
+// ════ LOAD RECORDS ════
+async function loadRecords(){
+  document.getElementById('records-list').innerHTML='<div class="loading-r">Loading your records...</div>';
+  const {data,error}=await db.from('vehicles')
+    .select('*')
+    .eq('user_id',currentUser.uid)
+    .order('created_at',{ascending:false});
+  if(error){
+    document.getElementById('records-list').innerHTML='<div class="empty"><span class="empty-icon">⚠️</span>Error loading records: '+error.message+'</div>';
+    return;
+  }
+  allRecords=data||[];
+  renderCards(allRecords);
+}
+
+function filterCards(){
+  const q=document.getElementById('search-input').value.toLowerCase();
+  renderCards(allRecords.filter(r=>[r.name,r.plate_number,r.state,r.company_name,r.vehicle_number,r.unit].join(' ').toLowerCase().includes(q)));
+}
+
+function renderCards(records){
+  const el=document.getElementById('records-list');
+  if(!records.length){el.innerHTML='<div class="empty"><span class="empty-icon">📭</span><br>No records found. Register your first driver!</div>';return;}
+  el.innerHTML=records.map(r=>`
+    <div class="record-card">
+      <div class="rc-header">
+        <div class="rc-left">
+          ${r.passport_url?`<img class="rc-photo" src="${r.passport_url}" alt="Photo"/>`:`<div class="rc-photo-ph">👤</div>`}
+          <div>
+            <div class="rc-name">${r.name}</div>
+            <div class="rc-sub">📍 ${r.state||'—'}${r.unit?' · '+r.unit:''}</div>
+          </div>
+        </div>
+        <div class="rc-right">
+          <span class="plate-badge">🚗 ${r.plate_number}</span>
+          <button class="btn-edit" onclick="startEdit(${r.id})">✏️ Edit</button>
+          <button class="btn-pdf" onclick="exportPDF(${r.id})">⬇ PDF</button>
+          <button class="btn-danger" onclick="deleteRecord(${r.id})">🗑 Delete</button>
+        </div>
+      </div>
+      <div class="rc-grid">
+        <div class="rc-field"><div class="lbl">Vehicle no.</div><div class="val">${r.vehicle_number}</div></div>
+        <div class="rc-field"><div class="lbl">Type</div><div class="val">${r.vehicle_type||'—'}</div></div>
+        <div class="rc-field"><div class="lbl">Phone</div><div class="val">${r.phone||'—'}</div></div>
+        <div class="rc-field"><div class="lbl">Company</div><div class="val">${r.company_name||'—'}</div></div>
+        <div class="rc-field"><div class="lbl">CAC Reg.</div><div class="val">${r.company_reg_number||'—'}</div></div>
+        <div class="rc-field"><div class="lbl">Registered</div><div class="val">${fmtDate(r.created_at)}</div></div>
+      </div>
+      ${r.company_address?`<div class="rc-address">📍 ${r.company_address}</div>`:''}
+    </div>`).join('');
+}
+
+function startEdit(id){
+  const record=allRecords.find(r=>r.id===id);
+  if(!record){alert('Record not found. Please refresh.');return;}
+  enterEditMode(record);
+}
+
+async function deleteRecord(id){
+  if(!confirm('Delete this record? This cannot be undone.'))return;
+  const {error}=await db.from('vehicles').delete().eq('id',id);
+  if(error){alert('Error: '+error.message);return;}
+  loadRecords();
+}
+
+// ════ ADMIN ════
+async function loadAdmin(){
+  const {data,error}=await db.from('vehicles').select('*').eq('user_id',currentUser.uid).order('created_at',{ascending:false});
+  if(error)return;
+  const records=data||[];
+  const states=[...new Set(records.map(r=>r.state).filter(Boolean))].length;
+  const companies=[...new Set(records.map(r=>r.company_name).filter(Boolean))].length;
+  document.getElementById('wb-name').textContent='Welcome, '+(currentUser.fullname||currentUser.username)+'!';
+  document.getElementById('wb-sub').textContent=currentUser.username+' · '+records.length+' record'+(records.length!==1?'s':'')+' registered';
+  document.getElementById('wb-uid').textContent=currentUser.uid;
+  document.getElementById('stat-total').textContent=records.length;
+  document.getElementById('stat-states').textContent=states;
+  document.getElementById('stat-companies').textContent=companies;
+  const t=document.getElementById('admin-table');
+  if(!records.length){t.innerHTML='<tr><td style="padding:2rem;text-align:center;color:var(--text3)">No records yet.</td></tr>';return;}
+  t.innerHTML=`<thead><tr><th>Photo</th><th>Name</th><th>Plate</th><th>Vehicle no.</th><th>State</th><th>Unit</th><th>Company</th><th>CAC Reg.</th><th>Date</th></tr></thead><tbody>
+    ${records.map(r=>`<tr>
+      <td>${r.passport_url?`<img class="admin-img" src="${r.passport_url}"/>`:'—'}</td>
+      <td style="font-weight:700;color:var(--text)">${r.name}</td>
+      <td><span class="plate-badge">${r.plate_number}</span></td>
+      <td>${r.vehicle_number}</td><td>${r.state||'—'}</td><td>${r.unit||'—'}</td>
+      <td>${r.company_name||'—'}</td><td>${r.company_reg_number||'—'}</td>
+      <td>${fmtDate(r.created_at)}</td>
+    </tr>`).join('')}</tbody>`;
+}
+
+// ════ PDF EXPORT ════
+function exportPDF(id){
+  const r=allRecords.find(rec=>rec.id===id);
+  if(!r){alert('Record not found. Please refresh records first.');return;}
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=210;
+  // Header
+  doc.setFillColor(0,135,81);doc.rect(0,0,W,34,'F');
+  doc.setFillColor(255,255,255);doc.rect(0,0,5,34,'F');doc.rect(W-5,0,5,34,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(16);doc.setFont('helvetica','bold');
+  doc.text('Lawrence Nwanade Vehicle Registry',14,14);
+  doc.setFontSize(9);doc.setFont('helvetica','normal');
+  doc.text('Federal Republic of Nigeria — Official Driver & Vehicle Record',14,22);
+  doc.text('Generated: '+new Date().toLocaleDateString('en-NG',{day:'2-digit',month:'long',year:'numeric'}),14,29);
+  // Photo
+  if(r.passport_url&&r.passport_url.startsWith('data:')){
+    try{doc.addImage(r.passport_url,'JPEG',W-50,4,38,44,undefined,'FAST');doc.setDrawColor(255,255,255);doc.setLineWidth(1.5);doc.rect(W-50,4,38,44);}catch(e){}
+  }else{
+    doc.setFillColor(0,100,60);doc.rect(W-50,4,38,44,'F');
+    doc.setTextColor(200,240,220);doc.setFontSize(8);doc.text('No Image',W-31,28,{align:'center'});
+  }
+  let y=44;
+  function sec(title){
+    doc.setFillColor(230,244,238);doc.rect(10,y,W-20,9,'F');
+    doc.setFillColor(0,135,81);doc.rect(10,y,4,9,'F');
+    doc.setTextColor(0,77,46);doc.setFontSize(8.5);doc.setFont('helvetica','bold');
+    doc.text(title.toUpperCase(),17,y+6.2);y+=14;
+  }
+  function row(l1,v1,l2,v2){
+    doc.setTextColor(122,154,138);doc.setFontSize(7.5);doc.setFont('helvetica','normal');doc.text(l1,14,y);
+    doc.setTextColor(13,31,23);doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text(String(v1||'—'),14,y+6);
+    if(l2){doc.setTextColor(122,154,138);doc.setFontSize(7.5);doc.setFont('helvetica','normal');doc.text(l2,W/2+5,y);
+    doc.setTextColor(13,31,23);doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text(String(v2||'—'),W/2+5,y+6);}
+    y+=17;
+  }
+  function rowFull(l,v){
+    doc.setTextColor(122,154,138);doc.setFontSize(7.5);doc.setFont('helvetica','normal');doc.text(l,14,y);
+    doc.setTextColor(13,31,23);doc.setFontSize(11);doc.setFont('helvetica','bold');
+    const lines=doc.splitTextToSize(String(v||'—'),W-28);doc.text(lines,14,y+6);y+=6+(lines.length*6)+6;
+  }
+  sec('Personal Information');
+  row('Full Name',r.name,'Phone Number',r.phone);
+  row('State',r.state,'Unit / Division',r.unit);
+  sec('Vehicle Information');
+  row('Vehicle Number',r.vehicle_number,'Plate Number (FRSC)',r.plate_number);
+  row('Vehicle Type',r.vehicle_type,null,null);
+  sec('Company Information (CAC)');
+  row('Company Name',r.company_name,'CAC Registration No.',r.company_reg_number);
+  rowFull('Company Address',r.company_address);
+  sec('Registration Details');
+  row('Record ID','#'+r.id,'Date Registered',fmtDate(r.created_at));
+  // Footer
+  doc.setFillColor(0,135,81);doc.rect(0,275,W,22,'F');
+  doc.setFillColor(255,255,255);doc.rect(0,275,4,22,'F');doc.rect(W-4,275,4,22,'F');
+  doc.setTextColor(255,255,255);doc.setFontSize(8);doc.setFont('helvetica','normal');
+  doc.text('Lawrence Nwanade Vehicle Registry — Official Record Certificate',W/2,283,{align:'center'});
+  doc.text('Federal Republic of Nigeria © '+new Date().getFullYear(),W/2,290,{align:'center'});
+  doc.save('LNVR_'+r.name.replace(/\s+/g,'_')+'_'+r.plate_number+'.pdf');
+}
+
+// ════ BOOT ════
+init();
+</script>
+</body>
+</html>
